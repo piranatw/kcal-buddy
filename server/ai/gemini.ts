@@ -4,18 +4,36 @@ import { parseMealAnalysis } from './parse';
 import { buildSystemInstruction, buildUserText } from './prompt';
 import type { MealVisionProvider } from './provider';
 
-export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+// Google retires models regularly (gemini-2.5-flash stopped accepting new users in late 2026). Override with GEMINI_MODEL.
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
 const DEFAULT_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
+/** Tried when the primary model is overloaded (HTTP 5xx) or missing (404). Override with GEMINI_FALLBACK_MODEL ("none" disables). */
+export const DEFAULT_FALLBACK_MODEL = 'gemini-3.5-flash-lite';
 const DEFAULT_TIMEOUT_MS = 45_000;
+const DEFAULT_RETRY_DELAY_MS = 1_500;
+
+/** An AppError that remembers which HTTP status Google answered with, so the caller can decide to retry / fall back. */
+class UpstreamError extends AppError {
+  constructor(readonly upstreamStatus: number, inner: AppError) {
+    super(inner.code, inner.message, { status: inner.status, retryAfterSec: inner.retryAfterSec });
+  }
+}
+const isTransientUpstream = (e: unknown): e is UpstreamError => e instanceof UpstreamError && [500, 502, 503].includes(e.upstreamStatus);
+const isMissingModel = (e: unknown): e is UpstreamError => e instanceof UpstreamError && e.upstreamStatus === 404;
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export interface GeminiOptions {
   apiKey?: string;
-  /** Falls back to env GEMINI_MODEL, then "gemini-2.5-flash". */
+  /** Falls back to env GEMINI_MODEL, then "gemini-3.8-flash". */
   model?: string;
   /** Injectable for tests. Defaults to the global fetch. */
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
   baseUrl?: string;
+  /** Second model to try when the primary is overloaded/missing. Falls back to env GEMINI_FALLBACK_MODEL, then gemini-3.5-flash-lite. '' or 'none' disables. */
+  fallbackModel?: string;
+  /** Pause before retrying a 5xx on the same model (ms). */
+  retryDelayMs?: number;
 }
 
 // Gemini "OpenAPI subset" schema for MealAnalysis. `totals` is optional here: the server recomputes it from the items.
@@ -159,15 +177,18 @@ export function createGeminiProvider(opts: GeminiOptions = {}): MealVisionProvid
   const model = rawModel;
   const doFetch = opts.fetchImpl ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const retryDelayMs = opts.retryDelayMs ?? DEFAULT_RETRY_DELAY_MS;
+  const rawFallback = (opts.fallbackModel ?? process.env.GEMINI_FALLBACK_MODEL ?? DEFAULT_FALLBACK_MODEL).trim().replace(/^models\//, '');
+  const fallbackModel = rawFallback && rawFallback.toLowerCase() !== 'none' && /^[A-Za-z0-9._-]+$/.test(rawFallback) && rawFallback !== model ? rawFallback : undefined;
   const baseUrl = (opts.baseUrl ?? DEFAULT_BASE_URL).replace(/\/$/, '');
 
-  async function callOnce(payload: string): Promise<string> {
+  async function callOnce(modelName: string, payload: string): Promise<string> {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
       let res: Response;
       try {
-        res = await doFetch(`${baseUrl}/models/${encodeURIComponent(model)}:generateContent`, {
+        res = await doFetch(`${baseUrl}/models/${encodeURIComponent(modelName)}:generateContent`, {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey as string },
           body: payload,
@@ -188,8 +209,11 @@ export function createGeminiProvider(opts: GeminiOptions = {}): MealVisionProvid
         } catch {
           /* ignore */
         }
-        console.warn(`[gemini] HTTP ${res.status}`);
-        throw mapGeminiHttpError(res.status, bodyText, res.headers.get('retry-after'));
+        // Log only Google's short status word (e.g. UNAVAILABLE, NOT_FOUND) and the model: never the body, key or user content.
+        let reason = '';
+        try { reason = String((JSON.parse(bodyText) as GeminiErrorBody).error?.status ?? '').slice(0, 40); } catch { /* non-JSON */ }
+        console.warn(`[gemini] HTTP ${res.status}${reason ? ` ${reason}` : ''} (model ${modelName})`);
+        throw new UpstreamError(res.status, mapGeminiHttpError(res.status, bodyText, res.headers.get('retry-after')));
       }
       let data: unknown;
       try {
@@ -213,16 +237,22 @@ export function createGeminiProvider(opts: GeminiOptions = {}): MealVisionProvid
       // The image lives only in this in-memory payload string: never written to disk, logged or cached.
       const payload = JSON.stringify(buildGeminiRequestBody(req));
       let lastErr: unknown;
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          const text = await callOnce(payload);
-          return parseMealAnalysis(text, { language: req.language });
-        } catch (e) {
-          lastErr = e;
-          // Retry once, same request, only when the model output was unusable.
-          if (e instanceof AppError && e.code === 'invalid_response' && attempt === 0) continue;
-          throw e;
+      for (const modelName of fallbackModel ? [model, fallbackModel] : [model]) {
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const text = await callOnce(modelName, payload);
+            return parseMealAnalysis(text, { language: req.language });
+          } catch (e) {
+            lastErr = e;
+            // Unusable model output: retry once, same request.
+            if (e instanceof AppError && e.code === 'invalid_response' && attempt === 0) continue;
+            // Google overloaded (500/502/503): wait briefly and retry the same model once.
+            if (isTransientUpstream(e) && attempt === 0) { await sleep(retryDelayMs); continue; }
+            break;
+          }
         }
+        // Only an overloaded or missing model justifies trying the fallback; anything else is final.
+        if (!(isTransientUpstream(lastErr) || isMissingModel(lastErr))) throw lastErr;
       }
       throw lastErr;
     },

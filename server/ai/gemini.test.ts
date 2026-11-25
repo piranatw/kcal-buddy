@@ -9,7 +9,7 @@ const req: AnalyzeMealRequest = { image: { mimeType: 'image/png', dataBase64: TI
 const KEY = 'AIzaTEST-secret-key-123';
 
 function provider(fetchImpl: typeof fetch, extra: Partial<Parameters<typeof createGeminiProvider>[0]> = {}) {
-  return createGeminiProvider({ apiKey: KEY, model: 'gemini-test', fetchImpl, ...extra });
+  return createGeminiProvider({ apiKey: KEY, model: 'gemini-test', fetchImpl, retryDelayMs: 0, fallbackModel: 'none', ...extra });
 }
 
 async function codeOf(p: Promise<unknown>): Promise<AppError> {
@@ -41,8 +41,8 @@ describe('gemini provider request', () => {
     expect(body.system_instruction.parts[0].text).toContain('Kcal Buddy');
   });
 
-  it('defaults the model to gemini-2.5-flash and reads GEMINI_MODEL via the factory', () => {
-    expect(createGeminiProvider({ apiKey: 'k' }).model).toBe(process.env.GEMINI_MODEL || 'gemini-2.5-flash');
+  it('defaults the model to gemini-3.8-flash and reads GEMINI_MODEL via the factory', () => {
+    expect(createGeminiProvider({ apiKey: 'k' }).model).toBe(process.env.GEMINI_MODEL || 'gemini-3.8-flash');
     expect(getProvider({ GEMINI_MODEL: 'gemini-custom', GEMINI_API_KEY: 'k' } as NodeJS.ProcessEnv).model).toBe('gemini-custom');
     expect(getProvider({} as NodeJS.ProcessEnv).isConfigured()).toBe(false);
     expect(() => getProvider({ AI_PROVIDER: 'openai' } as NodeJS.ProcessEnv)).toThrow(/Unknown AI_PROVIDER/);
@@ -154,5 +154,40 @@ describe('gemini retry and error mapping', () => {
     expect(parseRetryDelay('5s')).toBe(5);
     expect(parseRetryDelay('0.4s')).toBe(1);
     expect(parseRetryDelay('soon')).toBeUndefined();
+  });
+});
+
+describe('overload handling: retry, then fallback model', () => {
+  const urlOf = (c: unknown[]) => String(c[0]);
+  const unavailable = () => jsonResponse(503, { error: { code: 503, status: 'UNAVAILABLE', message: 'overloaded' } });
+
+  it('retries the same model once on 503 and succeeds', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(unavailable()).mockResolvedValueOnce(geminiOk(GOOD_MODEL_JSON));
+    const out = await provider(fetchMock as unknown as typeof fetch).analyzeMeal(req);
+    expect(out.isFood).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(urlOf(fetchMock.mock.calls[1])).toContain('gemini-test');
+  });
+
+  it('falls back to the second model after the primary keeps returning 503', async () => {
+    const fetchMock = vi.fn(async (url: unknown) => (String(url).includes('gemini-backup') ? geminiOk(GOOD_MODEL_JSON) : unavailable()));
+    const out = await provider(fetchMock as unknown as typeof fetch, { fallbackModel: 'gemini-backup' }).analyzeMeal(req);
+    expect(out.isFood).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(3); // primary, primary retry, fallback
+  });
+
+  it('falls back immediately when the primary model is not found (404)', async () => {
+    const fetchMock = vi.fn(async (url: unknown) => (String(url).includes('gemini-backup') ? geminiOk(GOOD_MODEL_JSON) : jsonResponse(404, { error: { status: 'NOT_FOUND' } })));
+    await provider(fetchMock as unknown as typeof fetch, { fallbackModel: 'gemini-backup' }).analyzeMeal(req);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('still reports provider_unavailable when both models are down, and never falls back on key/rate-limit errors', async () => {
+    const down = vi.fn(async () => unavailable());
+    expect((await codeOf(provider(down as unknown as typeof fetch, { fallbackModel: 'gemini-backup' }).analyzeMeal(req))).code).toBe('provider_unavailable');
+    expect(down).toHaveBeenCalledTimes(4);
+    const limited = vi.fn(async () => jsonResponse(429, { error: { message: 'quota' } }));
+    expect((await codeOf(provider(limited as unknown as typeof fetch, { fallbackModel: 'gemini-backup' }).analyzeMeal(req))).code).toBe('rate_limited');
+    expect(limited).toHaveBeenCalledTimes(1);
   });
 });

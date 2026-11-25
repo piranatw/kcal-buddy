@@ -36,7 +36,7 @@ cp .env.example .env # then edit .env (see below)
    GEMINI_API_KEY=your-key-here
    ```
 
-4. (Optional) choose a model with `GEMINI_MODEL=`. The default is `gemini-2.5-flash`. Model names and availability change over time — if you see "model not found", check <https://ai.google.dev/gemini-api/docs/models> and set a current vision-capable model.
+4. (Optional) choose a model with `GEMINI_MODEL=`. The default is `gemini-3.8-flash`. Model names and availability change over time — if you see "model not found", check <https://ai.google.dev/gemini-api/docs/models> and set a current vision-capable model.
 
 **About the free tier:** whether a free tier exists, which models it covers, and its rate/daily limits depend on the current model and your account, and Google changes them. See <https://ai.google.dev/gemini-api/docs/pricing> and <https://ai.google.dev/gemini-api/docs/rate-limits>. **On the free tier, Google may use your requests (including the photos) to improve its products** — see <https://ai.google.dev/gemini-api/terms>. The app tells you this before your first photo upload. If that isn't OK for you, use a paid-tier key or log meals manually.
 
