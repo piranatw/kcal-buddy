@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb066"/>
+      <stop offset="1" stop-color="#f26b1d"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- head -->
+  <ellipse cx="256" cy="236" rx="128" ry="112" fill="#ffd8b1" stroke="#4a3427" stroke-width="12"/>
+  <!-- hair + tuft -->
+  <path d="M130 212c6-62 62-100 126-100s120 38 126 100c-40-38-212-38-252 0z" fill="#3b2a20"/>
+  <path d="M256 118q-16-36 8-46M256 118q24-28 48-8" fill="none" stroke="#3b2a20" stroke-width="12" stroke-linecap="round"/>
+  <!-- brows -->
+  <path d="M180 226l54-5M278 221l54 5" stroke="#2b1d16" stroke-width="17" stroke-linecap="round"/>
+  <!-- eyes -->
+  <ellipse cx="208" cy="256" rx="13" ry="16" fill="#2b1d16"/>
+  <ellipse cx="304" cy="256" rx="13" ry="16" fill="#2b1d16"/>
+  <circle cx="212" cy="250" r="4.5" fill="#fff"/><circle cx="308" cy="250" r="4.5" fill="#fff"/>
+  <!-- cheeks -->
+  <ellipse cx="160" cy="296" rx="20" ry="12" fill="#ff9aa2" opacity=".85"/>
+  <ellipse cx="352" cy="296" rx="20" ry="12" fill="#ff9aa2" opacity=".85"/>
+  <!-- smile -->
+  <path d="M222 294q34 44 68 0z" fill="#8a2f35" stroke="#4a3427" stroke-width="9" stroke-linejoin="round"/>
+  <!-- bowl in front of the chin -->
+  <path d="M92 350h328c-2 82-66 132-164 132S94 432 92 350z" fill="#fff7ec" stroke="#4a3427" stroke-width="12" stroke-linejoin="round"/>
+  <path d="M84 350h344" stroke="#4a3427" stroke-width="16" stroke-linecap="round"/>
+  <path d="M146 420q40 28 110 28" fill="none" stroke="#ffd0a0" stroke-width="12" stroke-linecap="round"/>
+  <!-- sparkle -->
+  <path d="M424 92l9 22 22 9-22 9-9 22-9-22-22-9 22-9z" fill="#fff7ec"/>
+</svg>

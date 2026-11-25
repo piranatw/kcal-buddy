@@ -1,0 +1,93 @@
+/* Screen-specific additions for Onboarding, Today and Settings. Uses only tokens from tokens.css. */
+
+/* ---- onboarding --------------------------------------------------------- */
+.onboard-standalone {
+  max-width: var(--col-max);
+  margin: 0 auto;
+  padding: calc(var(--s-3) + var(--safe-t)) var(--safe-r) 0 var(--safe-l);
+  min-height: 100dvh;
+}
+.onboard-hero { display: flex; align-items: center; gap: var(--s-3); }
+.onboard-bubble {
+  position: relative; flex: 1; min-width: 0;
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--primary-soft); color: var(--text);
+  font-weight: 700; line-height: 1.4;
+}
+.onboard-bubble::before {
+  content: ""; position: absolute; left: -0.45rem; top: 50%; width: 0.9rem; height: 0.9rem;
+  background: inherit; transform: translateY(-50%) rotate(45deg); border-radius: 0.2rem;
+}
+.onboard-actions { display: flex; gap: var(--s-3); margin-top: var(--s-2); }
+.onboard-actions .btn-secondary { flex: 0 0 auto; }
+.onboard-actions .btn-primary { min-height: 3rem; }
+
+.choice-list { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.choice { display: block; position: relative; cursor: pointer; }
+.choice-body {
+  display: flex; align-items: center; gap: var(--s-3);
+  min-height: 3.5rem; padding: var(--s-3) var(--s-4);
+  border: 2px solid var(--border-strong); border-radius: var(--r-md);
+  background: var(--surface);
+  transition: background 0.15s, border-color 0.15s, transform 0.12s var(--ease);
+}
+.choice:active .choice-body { transform: scale(0.99); }
+.choice-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.125rem; }
+.choice-title { font-weight: 800; }
+.choice-desc { font-size: var(--fs-sm); color: var(--text-muted); }
+.choice-check {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 1.75rem; height: 1.75rem; border-radius: 50%;
+  border: 2px solid var(--border-strong); color: transparent;
+}
+.choice input:checked + .choice-body { background: var(--primary-soft); border-color: var(--primary); }
+.choice input:checked + .choice-body .choice-check { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.choice input:focus-visible + .choice-body { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.target-editor { display: flex; align-items: center; gap: var(--s-2); }
+.target-editor .input-group { flex: 1; min-width: 0; }
+.target-editor .input-group input { text-align: center; font-weight: 800; font-size: max(18px, 1.125rem); font-variant-numeric: tabular-nums; }
+
+.how > summary {
+  display: flex; align-items: center; min-height: var(--tap);
+  font-weight: 800; cursor: pointer; color: var(--primary-ink);
+}
+@media (prefers-color-scheme: dark) { .how > summary { color: var(--primary); } }
+.how[open] > summary { margin-bottom: var(--s-2); }
+.radio-set { border: 0; margin: 0; padding: 0; min-width: 0; }
+.radio-set .checkbox-row input { accent-color: var(--primary); }
+
+/* ---- today -------------------------------------------------------------- */
+.today-ring-card { display: flex; flex-direction: column; gap: var(--s-4); }
+.today-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.today-actions .btn { min-height: 3.5rem; font-size: var(--fs-md); }
+.quick-chip-kcal { font-weight: 600; color: var(--text-muted); font-size: var(--fs-xs); }
+.chip[aria-pressed="true"] .quick-chip-kcal { color: inherit; }
+.week-dots { display: flex; gap: var(--s-2); }
+.week-dot { display: flex; flex-direction: column; align-items: center; gap: 0.125rem; font-size: var(--fs-xs); color: var(--text-muted); font-weight: 700; }
+.week-dot-mark {
+  display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%;
+  border: 2px dashed var(--border-strong); color: transparent;
+}
+.week-dot.is-logged .week-dot-mark { border: 2px solid var(--accent); background: var(--accent); color: var(--surface); }
+.reminder-banner { align-items: center; }
+.reminder-banner .grow { min-width: 0; }
+
+/* ---- settings ----------------------------------------------------------- */
+.kv { display: grid; gap: 0; margin: 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); padding: var(--s-2) 0; border-bottom: 1px solid var(--border); }
+.kv > div:last-child { border-bottom: 0; }
+.kv dt { color: var(--text-muted); font-size: var(--fs-sm); }
+.kv dd { font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.reminder-row { display: flex; align-items: center; gap: var(--s-3); min-height: 3.5rem; padding: var(--s-2) 0; border-bottom: 1px solid var(--border); }
+.list > li:last-child.reminder-row { border-bottom: 0; }
+.reminder-row .checkbox-row { flex: 1; min-width: 0; font-weight: 700; }
+.reminder-row input[type="time"] {
+  width: 7.5rem; min-height: var(--tap); padding: 0.5rem 0.625rem;
+  border: 2px solid var(--border-strong); border-radius: var(--r-md);
+  background: var(--surface); color: var(--text); font-size: max(16px, 1rem);
+}
+.reminder-row input[type="time"]:disabled { opacity: 0.5; }
+.settings-section { scroll-margin-top: var(--s-4); }
+.status-dot { display: inline-flex; align-items: center; gap: 0.25rem; }

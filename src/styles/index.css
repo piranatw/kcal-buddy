@@ -1,0 +1,5 @@
+/* Kcal Buddy design system entry. Documented in docs/design.md. */
+@import './tokens.css';
+@import './base.css';
+@import './components.css';
+@import './mascot.css';

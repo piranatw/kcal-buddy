@@ -1,0 +1,60 @@
+/* ==========================================================================
+   Mascot: wrapper, pose artwork + subtle animation, bubble, card.
+   Every animation is disabled under prefers-reduced-motion (poses stay static).
+   ========================================================================== */
+.mascot { position: relative; display: inline-block; width: var(--mascot-size, 96px); height: var(--mascot-size, 96px); flex-shrink: 0; line-height: 0; }
+.mascot-inner { width: 100%; height: 100%; transform-origin: 50% 90%; }
+.mascot-img { width: 100%; height: 100%; object-fit: contain; -webkit-user-drag: none; user-select: none; }
+
+/* one-shot pulse (retriggered by changing the `pulse` prop) */
+.mascot.is-pulsing .mascot-inner { animation: mascot-pulse 0.7s var(--ease) 1; }
+@keyframes mascot-pulse {
+  0% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-6%) scale(1.03); }
+  65% { transform: translateY(0) scale(0.99); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+/* ---- artwork: subtle, slow motion per pose ------------------------------ */
+.mascot .mascot-inner { animation: art-bob 4.5s ease-in-out infinite; }
+.mascot[data-pose="meal-logged"] .mascot-inner { animation: art-hop 2.6s ease-in-out infinite; }
+.mascot[data-pose="thinking"] .mascot-inner { animation: art-tilt 5s ease-in-out infinite; }
+.mascot[data-pose="encouragement"] .mascot-inner { animation: art-breathe 3.6s ease-in-out infinite; }
+.mascot[data-pose="sleepy"] .mascot-inner { animation: art-breathe 6s ease-in-out infinite; }
+.mascot.is-pulsing .mascot-inner { animation: mascot-pulse 0.8s var(--ease) 1; }
+@keyframes art-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5%); } }
+@keyframes art-hop { 0%, 55%, 100% { transform: translateY(0); } 72% { transform: translateY(-4%); } 86% { transform: translateY(0); } }
+@keyframes art-tilt { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+@keyframes art-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.02); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot *, .mascot { animation: none !important; transition: none !important; }
+}
+
+/* ---- speech bubble (floating, above the tab bar) ----------------------- */
+.mascot-bubble-wrap {
+  position: fixed; z-index: var(--z-bubble);
+  left: 0; right: 0;
+  bottom: calc(var(--tabbar-h) + var(--safe-b) + var(--s-3));
+  padding: 0 var(--s-4);
+  max-width: var(--col-max); margin: 0 auto;
+  pointer-events: none;
+}
+.mascot-bubble {
+  pointer-events: auto;
+  position: relative;
+  display: flex; align-items: center; gap: var(--s-3);
+  padding: var(--s-2) var(--s-2) var(--s-2) var(--s-3);
+  background: var(--surface); color: var(--text);
+  border: 2px solid var(--primary);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2);
+  animation: bubble-in 0.35s var(--ease);
+}
+.mascot-bubble-text { flex: 1; min-width: 0; font-weight: 700; font-size: var(--fs-sm); line-height: 1.4; padding: var(--s-1) 0; }
+@keyframes bubble-in { from { transform: translateY(24px) scale(0.9); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---- inline card (Today dashboard) ------------------------------------- */
+.mascot-card { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4) var(--s-3) var(--s-3); }
+.mascot-card-text { position: relative; flex: 1; min-width: 0; padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--surface); font-weight: 700; font-size: var(--fs-sm); line-height: 1.4; }
+.mascot-card-text::before { content: ""; position: absolute; left: -0.45rem; top: 50%; width: 0.9rem; height: 0.9rem; background: inherit; transform: translateY(-50%) rotate(45deg); border-radius: 0.2rem; }

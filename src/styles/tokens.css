@@ -1,0 +1,158 @@
+/* ==========================================================================
+   Kcal Buddy design tokens. Warm cream + coral-orange, rounded, friendly.
+   Light by default, dark via prefers-color-scheme. See docs/design.md.
+   All text/background pairs below are >= 4.5:1; UI edges (input borders,
+   ring, bars) are >= 3:1 against their surface.
+   ========================================================================== */
+:root {
+  color-scheme: light dark;
+
+  /* surfaces */
+  --bg: #fff7ec;
+  --surface: #ffffff;
+  --surface-2: #fff0dc;
+  --surface-3: #fbe3c4;
+  --border: #ebd9c2;
+  --border-strong: #a58b6d; /* input edges: 3:1 on white */
+  --overlay: rgb(30 16 4 / 0.5);
+
+  /* text */
+  --text: #2b2118;
+  --text-muted: #6a5848;
+
+  /* brand */
+  --primary: #c2410c;       /* white text on it: 5.2:1 */
+  --primary-hover: #a8370a;
+  --on-primary: #ffffff;
+  --primary-soft: #ffe6d1;
+  --primary-ink: #9a3412;   /* text on primary-soft: 6.1:1 */
+  --accent: #0f766e;
+  --accent-soft: #d5f3ee;
+  --accent-ink: #115e59;
+
+  /* status (all calm; "over target" uses --over, NOT danger) */
+  --success: #15803d;
+  --success-soft: #ddf5e4;
+  --success-ink: #14532d;
+  --warn-soft: #ffedc7;
+  --warn-ink: #7c3f00;
+  --danger: #b91c1c;
+  --on-danger: #ffffff;
+  --danger-soft: #fde2e2;
+  --danger-ink: #7f1d1d;
+  --info-soft: #e1ecff;
+  --info-ink: #1e3a8a;
+  --over: #6d4fc2;
+  --over-soft: #ece6fa;
+  --over-ink: #3f2790;
+
+  /* data colours */
+  --ring: #e8590c;
+  --ring-track: #f3e3cc;
+  --macro-protein: #d6456b;
+  --macro-carbs: #d98a00;
+  --macro-fat: #2f7dc8;
+  --chart-line: #c2410c;
+  --chart-smooth: #0f766e;
+  --chart-grid: #ebd9c2;
+
+  --focus: #1d4ed8;
+
+  /* radius */
+  --r-sm: 0.625rem;
+  --r-md: 1rem;
+  --r-lg: 1.5rem;
+  --r-pill: 999px;
+
+  /* spacing scale (rem so it follows Dynamic Type) */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+
+  /* type scale */
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-base: 1rem;
+  --fs-md: 1.125rem;
+  --fs-lg: 1.375rem;
+  --fs-xl: 1.75rem;
+  --fs-2xl: 2.25rem;
+  --fs-display: 2.75rem;
+  --font: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Thonburi", "Sarabun", system-ui, "Segoe UI", Roboto, sans-serif;
+
+  /* elevation */
+  --shadow-1: 0 1px 2px rgb(90 55 20 / 0.08), 0 4px 14px rgb(90 55 20 / 0.07);
+  --shadow-2: 0 10px 32px rgb(60 30 5 / 0.22);
+
+  /* layout */
+  --tap: 2.75rem;            /* 44px minimum touch target */
+  --tabbar-h: 4rem;
+  --col-max: 36rem;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+
+  --ease: cubic-bezier(0.34, 1.4, 0.64, 1); /* gentle overshoot */
+  --z-tabbar: 40;
+  --z-bubble: 50;
+  --z-modal: 100;
+  --z-toast: 120;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17110d;
+    --surface: #241b15;
+    --surface-2: #2f241c;
+    --surface-3: #3b2d23;
+    --border: #42332a;
+    --border-strong: #8a7360;
+    --overlay: rgb(0 0 0 / 0.62);
+
+    --text: #fbf1e6;
+    --text-muted: #c7b5a3;
+
+    --primary: #ff9f5a;
+    --primary-hover: #ffb27a;
+    --on-primary: #2b1100;
+    --primary-soft: #4a2a15;
+    --primary-ink: #ffc9a3;
+    --accent: #4fd1c5;
+    --accent-soft: #123f3b;
+    --accent-ink: #9af0e6;
+
+    --success: #5fd38a;
+    --success-soft: #153a24;
+    --success-ink: #a9f0c3;
+    --warn-soft: #4a3510;
+    --warn-ink: #ffd88a;
+    --danger: #f87171;
+    --on-danger: #2b0a0a;
+    --danger-soft: #4a1f1f;
+    --danger-ink: #ffc2c2;
+    --info-soft: #1c2b52;
+    --info-ink: #bcd2ff;
+    --over: #b7a2f5;
+    --over-soft: #302848;
+    --over-ink: #d7cbff;
+
+    --ring: #ff9f5a;
+    --ring-track: #3b2d23;
+    --macro-protein: #ff7a9c;
+    --macro-carbs: #f5b83d;
+    --macro-fat: #6cb2ff;
+    --chart-line: #ff9f5a;
+    --chart-smooth: #4fd1c5;
+    --chart-grid: #3b2d23;
+
+    --focus: #8cb4ff;
+
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 14px rgb(0 0 0 / 0.3);
+    --shadow-2: 0 10px 32px rgb(0 0 0 / 0.6);
+  }
+}
