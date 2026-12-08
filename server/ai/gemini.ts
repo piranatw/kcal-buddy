@@ -140,6 +140,12 @@ export function mapGeminiHttpError(status: number, bodyText: string, retryAfterH
   if (status >= 500) return new AppError('provider_unavailable', 'Gemini is temporarily unavailable. Please try again.');
   if (status === 404) return new AppError('provider_unavailable', 'Gemini model not found. Check GEMINI_MODEL on the server.');
   if (status === 403) return new AppError('provider_unavailable', 'Gemini denied the request (permission or region). Check the API key and project.');
+  // FAILED_PRECONDITION: the request is fine but the account/region/plan can't use the API (e.g. free tier not available
+  // from the server's location, or billing must be enabled). Google's own explanation is safe to show: it contains no secrets.
+  if (body.error?.status === 'FAILED_PRECONDITION') {
+    const why = message.replace(/\s+/g, ' ').trim().slice(0, 220);
+    return new AppError('provider_unavailable', `Gemini can't be used with this API key from the server's location or plan.${why ? ` Google says: ${why}` : ''}`);
+  }
   if (status === 400) return new AppError('bad_request', 'Gemini could not process this image or request. Try a different photo.');
   return new AppError('provider_unavailable', `Unexpected response from Gemini (HTTP ${status}).`);
 }
@@ -211,8 +217,14 @@ export function createGeminiProvider(opts: GeminiOptions = {}): MealVisionProvid
         }
         // Log only Google's short status word (e.g. UNAVAILABLE, NOT_FOUND) and the model: never the body, key or user content.
         let reason = '';
-        try { reason = String((JSON.parse(bodyText) as GeminiErrorBody).error?.status ?? '').slice(0, 40); } catch { /* non-JSON */ }
-        console.warn(`[gemini] HTTP ${res.status}${reason ? ` ${reason}` : ''} (model ${modelName})`);
+        let why = '';
+        try {
+          const err = (JSON.parse(bodyText) as GeminiErrorBody).error;
+          reason = String(err?.status ?? '').slice(0, 40);
+          // Google's explanation (never the request, the key or your photo/notes) makes "why did it fail?" answerable from the logs.
+          why = String(err?.message ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
+        } catch { /* non-JSON */ }
+        console.warn(`[gemini] HTTP ${res.status}${reason ? ` ${reason}` : ''} (model ${modelName})${why ? `: ${why}` : ''}`);
         throw new UpstreamError(res.status, mapGeminiHttpError(res.status, bodyText, res.headers.get('retry-after')));
       }
       let data: unknown;

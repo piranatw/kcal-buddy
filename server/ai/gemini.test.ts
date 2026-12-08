@@ -191,3 +191,15 @@ describe('overload handling: retry, then fallback model', () => {
     expect(limited).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('FAILED_PRECONDITION (region / plan)', () => {
+  it('explains the real problem instead of "could not process this image"', async () => {
+    const body = { error: { code: 400, status: 'FAILED_PRECONDITION', message: 'Gemini API free tier is not available in your country. Please enable billing on your project in Google AI Studio.' } };
+    const e = await codeOf(provider((async () => jsonResponse(400, body)) as unknown as typeof fetch).analyzeMeal(req));
+    expect(e.code).toBe('provider_unavailable');
+    expect(e.message).toMatch(/location or plan/);
+    expect(e.message).toMatch(/enable billing/);
+    expect(JSON.stringify(e)).not.toContain(KEY);
+  });
+});
+
